@@ -1,0 +1,1 @@
+{"description":"Original e-commerce platform: catalog search/filters, cart, mock checkout, orders, admin","engines":{"node":">=20"},"name":"shopstack-commerce","private":true,"scripts":{"start":"node src/server.js","test":"node --test"},"type":"module","version":"1.0.0"}
