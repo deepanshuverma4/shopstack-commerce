@@ -1,0 +1,14 @@
+<!doctype html><title>ShopStack</title><style>body{font-family:system-ui;max-width:900px;margin:40px auto;padding:0 16px}button,input,select{padding:8px;margin:4px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.card{border:1px solid #ddd;border-radius:12px;padding:16px}</style>
+<h1>ShopStack — E-commerce</h1>
+<input id=q placeholder="Search"><select id=cat><option value="">All categories</option><option>audio</option><option>computing</option><option>fitness</option><option>home</option><option>wearables</option></select>
+<select id=sort><option value="name">Name</option><option value="price_asc">Price ↑</option><option value="price_desc">Price ↓</option><option value="rating">Rating</option></select>
+<button onclick=load()>Search</button><div class=grid id=grid></div><h2>Cart</h2><pre id=cart></pre>
+<button onclick=checkout()>Checkout (mock payment)</button><pre id=msg></pre>
+<script>
+const cartId='demo-cart';
+async function load(){const d=await (await fetch(`/api/products?q=${q.value}&category=${cat.value}&sort=${sort.value}`)).json();
+ grid.innerHTML=d.data.map(p=>`<div class=card><b>${p.name}</b><p>₹${p.price} · ★${p.rating} · stock ${p.stock}</p><button onclick="add('${p.id}')">Add to cart</button></div>`).join('')}
+async function add(id){cart.textContent=JSON.stringify(await (await fetch(`/api/cart/${cartId}/items`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({productId:id})})).json(),null,2)}
+async function checkout(){msg.textContent=JSON.stringify(await (await fetch(`/api/checkout/${cartId}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({customer:{name:'Demo User',email:'demo@shop.dev'}})})).json(),null,2);load()}
+load();
+</script>
