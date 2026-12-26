@@ -1,14 +1,429 @@
-<!doctype html><title>ShopStack</title><style>body{font-family:system-ui;max-width:900px;margin:40px auto;padding:0 16px}button,input,select{padding:8px;margin:4px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.card{border:1px solid #ddd;border-radius:12px;padding:16px}</style>
-<h1>ShopStack — E-commerce</h1>
-<input id=q placeholder="Search"><select id=cat><option value="">All categories</option><option>audio</option><option>computing</option><option>fitness</option><option>home</option><option>wearables</option></select>
-<select id=sort><option value="name">Name</option><option value="price_asc">Price ↑</option><option value="price_desc">Price ↓</option><option value="rating">Rating</option></select>
-<button onclick=load()>Search</button><div class=grid id=grid></div><h2>Cart</h2><pre id=cart></pre>
-<button onclick=checkout()>Checkout (mock payment)</button><pre id=msg></pre>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShopStack — E-Commerce Platform</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#16182b;--muted:#6b7086;--brand:#5b4bdb;--brand2:#ff7a45;--ok:#0a8a5c;--bad:#d63a3a;--line:#e4e6f0}
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);margin:0}
+header{background:linear-gradient(120deg,#241d5e,#5b4bdb 60%,#8a5cf6);color:#fff;padding:18px 20px;position:sticky;top:0;z-index:20}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.hrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.logo{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.logo span{color:#ffb59d}.tag{opacity:.85;font-size:13px}
+.hrow .sp{flex:1}button{cursor:pointer;border:0;border-radius:9px;padding:9px 14px;font-weight:600;background:var(--brand);color:#fff}
+button.ghost{background:rgba(255,255,255,.16);color:#fff}button.light{background:#eef0ff;color:var(--brand)}
+button.warn{background:var(--brand2)}button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{padding:9px 11px;border:1px solid var(--line);border-radius:9px;font:inherit;background:#fff;width:100%}
+.toolbar{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:8px;margin:18px 0 6px}
+@media(max-width:820px){.toolbar{grid-template-columns:1fr 1fr}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative}
+.card:hover{box-shadow:0 8px 28px rgba(30,25,90,.10)}
+.emoji{font-size:44px;background:#f1efff;border-radius:12px;text-align:center;padding:18px 0;margin-bottom:12px}
+.price{font-size:20px;font-weight:800}.muted{color:var(--muted);font-size:13px}
+.badge{display:inline-block;background:#eef0ff;color:var(--brand);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700}
+.badge.low{background:#fff1e8;color:#c2540a}.badge.out{background:#ffe9e9;color:var(--bad)}
+.heart{position:absolute;top:12px;right:12px;background:#fff;border:1px solid var(--line);color:#bbb;border-radius:50%;width:38px;height:38px;font-size:18px;padding:0}
+.heart.on{color:#e63b6e;border-color:#f5b8cc}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+section.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
+h2{margin:4px 0 12px}h3{margin:14px 0 8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}.tabs button{background:#e9ebf7;color:var(--ink)}.tabs button.on{background:var(--brand);color:#fff}
+.drawer{position:fixed;top:0;right:0;width:min(430px,94vw);height:100%;background:#fff;z-index:40;box-shadow:-12px 0 40px rgba(0,0,0,.2);padding:20px;overflow:auto;transform:translateX(105%);transition:transform .25s}
+.drawer.open{transform:none}.scrim{position:fixed;inset:0;background:rgba(15,12,45,.45);z-index:39;display:none}.scrim.open{display:block}
+.line{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.qty{display:flex;gap:6px;align-items:center}.qty button{padding:3px 10px}
+.timeline{list-style:none;padding:0;margin:10px 0}.timeline li{padding:8px 0 8px 26px;position:relative;border-left:2px solid var(--line);margin-left:8px}
+.timeline li::before{content:'';position:absolute;left:-7px;top:13px;width:12px;height:12px;border-radius:50%;background:#cfd3e8}
+.timeline li.done{border-color:var(--ok)}.timeline li.done::before{background:var(--ok)}
+.timeline li.next{opacity:.55}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.kpi{background:#f7f8ff;border:1px solid var(--line);border-radius:14px;padding:14px}.kpi b{font-size:24px;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#16182b;color:#fff;padding:12px 18px;border-radius:12px;z-index:60;display:none;max-width:92vw}
+.modal{position:fixed;inset:0;background:rgba(15,12,45,.5);z-index:50;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+.modal.open{display:flex}.modal .box{background:#fff;border-radius:18px;max-width:720px;width:100%;padding:22px}
+.stars{color:#f5a623;letter-spacing:2px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+footer{color:var(--muted);font-size:13px;padding:26px 16px;text-align:center}
+</style></head><body>
+<header><div class="wrap hrow">
+  <div><div class="logo">Shop<span>Stack</span></div><div class="tag">Catalog · cart · coupons · tracking · returns — mock payments, real flow</div></div>
+  <div class="sp"></div>
+  <span id="who" class="tag"></span>
+  <button class="ghost" onclick="showTab('wishlist')">♥ Wishlist</button>
+  <button class="ghost" onclick="showTab('orders')">📦 Orders</button>
+  <button class="ghost" onclick="showTab('notifications')">🔔 <span id="unread"></span></button>
+  <button class="ghost" onclick="openCart()">🛒 Cart <span id="cartCount"></span></button>
+  <button class="ghost" id="authBtn" onclick="openAuth()">Login</button>
+</div></header>
+
+<main class="wrap">
+  <div class="tabs">
+    <button id="tab-shop" class="on" onclick="showTab('shop')">Shop</button>
+    <button id="tab-wishlist" onclick="showTab('wishlist')">Wishlist</button>
+    <button id="tab-orders" onclick="showTab('orders')">My Orders &amp; Returns</button>
+    <button id="tab-notifications" onclick="showTab('notifications')">Notifications</button>
+    <button id="tab-account" onclick="showTab('account')">Addresses</button>
+    <button id="tab-admin" onclick="showTab('admin')">Admin</button>
+  </div>
+
+  <div id="view-shop">
+    <div class="toolbar">
+      <input id="q" placeholder="Search products…" onkeydown="if(event.key==='Enter')load(1)">
+      <select id="cat"><option value="">All categories</option></select>
+      <select id="sort"><option value="name">Name</option><option value="price_asc">Price ↑</option>
+        <option value="price_desc">Price ↓</option><option value="rating">Rating</option><option value="stock">Stock</option></select>
+      <input id="minP" type="number" placeholder="Min ₹"><input id="maxP" type="number" placeholder="Max ₹">
+      <button onclick="load(1)">Search</button>
+    </div>
+    <div class="row" style="max-width:520px"><label class="muted"><input type="checkbox" id="inStock" style="width:auto"> In stock only</label>
+      <span class="muted" id="resultInfo"></span></div>
+    <div class="grid" id="grid"></div>
+    <div class="row" style="max-width:340px;margin:0 auto 20px">
+      <button class="light" id="prevBtn" onclick="load(page-1)">← Prev</button>
+      <span id="pageInfo" style="text-align:center"></span>
+      <button class="light" id="nextBtn" onclick="load(page+1)">Next →</button>
+    </div>
+    <section class="panel"><h2>🎟️ Coupons</h2><div id="coupons" class="muted">Loading…</div></section>
+  </div>
+
+  <div id="view-wishlist" hidden><section class="panel"><h2>♥ My wishlist</h2><div class="grid" id="wishGrid"></div></section></div>
+
+  <div id="view-orders" hidden><section class="panel"><h2>📦 My orders</h2><div id="orders"></div>
+    <h3>Returns</h3><div id="returns"></div></section></div>
+
+  <div id="view-notifications" hidden><section class="panel"><h2>🔔 Notifications</h2>
+    <button class="light" onclick="readAll()">Mark all read</button><div id="notifs" style="margin-top:10px"></div></section></div>
+
+  <div id="view-account" hidden><section class="panel"><h2>🏠 Saved addresses</h2><div id="addresses"></div>
+    <h3>Add address</h3>
+    <div class="row"><input id="aLabel" placeholder="Label (Home)"><input id="aLine" placeholder="Address line"></div>
+    <div class="row" style="margin-top:8px"><input id="aCity" placeholder="City"><input id="aPin" placeholder="Pincode (6 digits)">
+      <input id="aPhone" placeholder="Phone"></div>
+    <button style="margin-top:10px" onclick="addAddress()">Save address</button></section></div>
+
+  <div id="view-admin" hidden><section class="panel"><h2>🛠️ Admin panel</h2>
+    <p class="muted">Login as <b>admin@shopstack.dev / admin12345</b> (or the legacy x-admin-key works via API).</p>
+    <div id="adminBody"><button onclick="loadAdmin()">Load analytics</button></div>
+    <h3>Add product</h3>
+    <div class="row"><input id="pName" placeholder="Name"><input id="pCat" placeholder="Category">
+      <input id="pPrice" type="number" placeholder="Price ₹"><input id="pStock" type="number" placeholder="Stock"></div>
+    <button style="margin-top:10px" onclick="addProduct()">Add product</button>
+    <h3>Background jobs</h3><div class="row" style="max-width:420px">
+      <button class="light" onclick="loadJobs()">View jobs</button>
+      <button onclick="processJobs()">Process queue</button></div>
+    <div id="jobs" style="margin-top:10px"></div>
+    <h3>Audit log</h3><div id="audit"></div>
+  </section></div>
+</main>
+<footer>ShopStack portfolio build · in-memory mock data (resets on restart) · mock payments · API docs at <a href="/api/docs">/api/docs</a></footer>
+
+<div class="scrim" id="scrim" onclick="closeCart()"></div>
+<aside class="drawer" id="drawer">
+  <div class="row"><h2 style="flex:3">🛒 Your cart</h2><button class="light" onclick="closeCart()">✕</button></div>
+  <div id="cartBody"></div>
+  <h3>Coupon</h3>
+  <div class="row"><input id="couponCode" placeholder="WELCOME10 / FLAT200">
+    <button onclick="applyCoupon()">Apply</button><button class="light" onclick="removeCoupon()">Remove</button></div>
+  <h3>Checkout</h3>
+  <div id="checkoutBox">
+    <input id="coName" placeholder="Name" style="margin-bottom:8px">
+    <input id="coEmail" placeholder="Email" style="margin-bottom:8px">
+    <input id="coLine" placeholder="Address line" style="margin-bottom:8px">
+    <div class="row"><input id="coCity" placeholder="City"><input id="coPin" placeholder="Pincode"></div>
+    <button class="warn" style="width:100%;margin-top:12px;padding:13px" onclick="checkout()">Pay (mock) &amp; place order</button>
+    <p class="muted">Free shipping ≥ ₹999 after discount, else ₹79. Logged-in checkout saves the address.</p>
+  </div>
+  <div id="orderDone"></div>
+</aside>
+
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div id="toast"></div>
+
 <script>
-const cartId='demo-cart';
-async function load(){const d=await (await fetch(`/api/products?q=${q.value}&category=${cat.value}&sort=${sort.value}`)).json();
- grid.innerHTML=d.data.map(p=>`<div class=card><b>${p.name}</b><p>₹${p.price} · ★${p.rating} · stock ${p.stock}</p><button onclick="add('${p.id}')">Add to cart</button></div>`).join('')}
-async function add(id){cart.textContent=JSON.stringify(await (await fetch(`/api/cart/${cartId}/items`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({productId:id})})).json(),null,2)}
-async function checkout(){msg.textContent=JSON.stringify(await (await fetch(`/api/checkout/${cartId}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({customer:{name:'Demo User',email:'demo@shop.dev'}})})).json(),null,2);load()}
-load();
-</script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+Number(n).toLocaleString('en-IN');
+const EMOJI={audio:'🎧',computing:'💻',fitness:'🏃',home:'🏠',wearables:'⌚'};
+let token=localStorage.getItem('ss_token')||'', me=null, page=1, pages=1, wishlist=new Set(), cart=null;
+const cartId=()=>me?('user-'+me.id):'guest-cart';
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',3400);}
+async function api(path,opts={}){
+  const r=await fetch(path,{method:opts.method||'GET',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},
+    body:opts.body?JSON.stringify(opts.body):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error?.message||d.message||('HTTP '+r.status));
+  return d;
+}
+const guard=fn=>async(...a)=>{try{await fn(...a);}catch(e){toast('⚠️ '+e.message);}};
+
+/* Tabs */
+function showTab(name){
+  for(const t of['shop','wishlist','orders','notifications','account','admin']){
+    $('view-'+t).hidden=t!==name;$('tab-'+t).classList.toggle('on',t===name);}
+  if(name==='wishlist')loadWishlist(); if(name==='orders')loadOrders();
+  if(name==='notifications')loadNotifs(); if(name==='account')loadAddresses();
+  if(name==='admin'&&me?.role==='admin')loadAdmin();
+}
+
+/* Catalog */
+async function load(p=1){
+  page=Math.max(1,p);
+  const qs=new URLSearchParams({q:$('q').value,category:$('cat').value,sort:$('sort').value,
+    minPrice:$('minP').value,maxPrice:$('maxP').value,page,limit:9,inStock:$('inStock').checked});
+  const d=await api('/api/products?'+qs); pages=d.pages;
+  if($('cat').options.length===1)d.categories.forEach(c=>$('cat').insertAdjacentHTML('beforeend',`<option>${esc(c)}</option>`));
+  $('resultInfo').textContent=d.total+' products';
+  $('pageInfo').textContent=`Page ${d.page} / ${d.pages}`;
+  $('prevBtn').disabled=page<=1;$('nextBtn').disabled=page>=pages;
+  $('grid').innerHTML=d.data.map(card).join('')||'<p class="muted">No products match.</p>';
+}
+const card=p=>`<div class="card">
+  <button class="heart ${wishlist.has(p.id)?'on':''}" title="Wishlist" onclick="toggleWish('${p.id}')">♥</button>
+  <div class="emoji">${EMOJI[p.category]||'🛍️'}</div>
+  <span class="badge">${esc(p.category)}</span>
+  ${p.stock===0?'<span class="badge out">Out of stock</span>':p.stock<=3?`<span class="badge low">Only ${p.stock} left</span>`:''}
+  <h3 style="margin:8px 0 4px">${esc(p.name)}</h3>
+  <div class="muted">★ ${p.rating} ${p.reviewCount?`(${p.reviewCount} reviews)`:''} · stock ${p.stock}</div>
+  <div class="price">${inr(p.price)}</div>
+  <div class="row" style="margin-top:10px">
+    <button ${p.stock===0?'disabled':''} onclick="addCart('${p.id}')">Add to cart</button>
+    <button class="light" onclick="detail('${p.id}')">Details</button>
+  </div></div>`;
+
+/* Product detail + reviews */
+window.detail=guard(async id=>{
+  const p=await api('/api/products/'+id);
+  $('modalBox').innerHTML=`<div class="row"><h2 style="flex:4">${EMOJI[p.category]||'🛍️'} ${esc(p.name)}</h2>
+    <button class="light" onclick="closeModal()">✕</button></div>
+    <p>${esc(p.description)}</p><p><span class="price">${inr(p.price)}</span>
+    <span class="muted">★ ${p.rating} (${p.reviewCount} reviews) · stock ${p.stock}</span></p>
+    <div class="row"><button ${p.stock===0?'disabled':''} onclick="addCart('${p.id}')">Add to cart</button>
+    <button class="light" onclick="toggleWish('${p.id}')">♥ Wishlist</button></div>
+    <h3>Reviews</h3>
+    ${p.reviews.length?p.reviews.map(r=>`<div class="line"><div>
+      <span class="stars">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span>
+      <b>${esc(r.title||'Review')}</b> ${r.verifiedPurchase?'<span class="badge">✓ Verified purchase</span>':''}
+      <div>${esc(r.body)}</div><div class="muted">${esc(r.author)} · ${new Date(r.createdAt).toLocaleDateString('en-IN')}</div>
+      </div></div>`).join(''):'<p class="muted">No reviews yet — be the first.</p>'}
+    <h3>Write a review</h3>
+    <div class="row"><select id="rStars"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
+    <input id="rTitle" placeholder="Title"></div>
+    <textarea id="rBody" placeholder="Your review" style="margin-top:8px"></textarea>
+    <button style="margin-top:8px" onclick="submitReview('${p.id}')">Submit review</button>
+    ${me?'':'<span class="muted"> Login required.</span>'}`;
+  $('modal').classList.add('open');
+});
+const closeModal=()=>$('modal').classList.remove('open');
+window.submitReview=guard(async id=>{
+  if(!me)return openAuth();
+  const r=await api(`/api/products/${id}/reviews`,{method:'POST',
+    body:{stars:Number($('rStars').value),title:$('rTitle').value,body:$('rBody').value}});
+  toast(`Review saved · new rating ★ ${r.rating}`);detail(id);load(page);
+});
+
+/* Wishlist */
+async function refreshWish(){ if(!me){wishlist=new Set();return;}
+  const d=await api('/api/wishlist'); wishlist=new Set(d.items.map(p=>p.id)); }
+window.toggleWish=guard(async id=>{
+  if(!me)return openAuth();
+  const d=await api('/api/wishlist/toggle',{method:'POST',body:{productId:id}});
+  wishlist=new Set(d.items.map(p=>p.id)); toast('Wishlist updated'); load(page);
+  if(!$('view-wishlist').hidden)loadWishlist();
+});
+const loadWishlist=guard(async()=>{
+  if(!me){$('wishGrid').innerHTML='<p class="muted">Login to see your wishlist.</p>';return;}
+  const d=await api('/api/wishlist');
+  $('wishGrid').innerHTML=d.items.map(card).join('')||'<p class="muted">Wishlist is empty — tap ♥ on a product.</p>';
+});
+
+/* Cart drawer */
+window.addCart=guard(async id=>{cart=await api(`/api/cart/${cartId()}/items`,{method:'POST',body:{productId:id,qty:1}});
+  renderCart();toast('Added to cart');});
+async function refreshCart(){cart=await api('/api/cart/'+cartId());renderCart();}
+function renderCart(){
+  const n=cart?cart.items.reduce((s,i)=>s+i.qty,0):0;
+  $('cartCount').textContent=n?`(${n})`:'';
+  if(!cart||!cart.items.length){$('cartBody').innerHTML='<p class="muted">Cart is empty.</p>';return;}
+  $('cartBody').innerHTML=cart.items.map(i=>`<div class="line"><div><b>${esc(i.name)}</b>
+    <div class="muted">${inr(i.price)} each</div>
+    <div class="qty"><button class="light" onclick="setQty('${i.productId}',${i.qty-1})">−</button>
+    <span>${i.qty}</span><button class="light" onclick="setQty('${i.productId}',${i.qty+1})">+</button>
+    <button class="light" onclick="removeItem('${i.productId}')">Remove</button></div></div>
+    <b>${inr(i.lineTotal)}</b></div>`).join('')
+    +`<div class="line"><span>Subtotal</span><span>${inr(cart.subtotal)}</span></div>`
+    +(cart.discount?`<div class="line ok"><span>Coupon ${esc(cart.coupon.code)}</span><span>−${inr(cart.discount)}</span></div>`:'')
+    +(cart.couponError?`<div class="line bad"><span>Coupon</span><span>${esc(cart.couponError)}</span></div>`:'')
+    +`<div class="line"><span>Shipping ${cart.shipping===0?'(free 🎉)':''}</span><span>${inr(cart.shipping)}</span></div>`
+    +(cart.amountToFreeShipping?`<p class="muted">Add ${inr(cart.amountToFreeShipping)} more for free shipping</p>`:'')
+    +`<div class="line" style="font-size:18px"><b>Total</b><b>${inr(cart.total)}</b></div>`;
+}
+window.setQty=guard(async(id,qty)=>{
+  cart=qty<1?await api(`/api/cart/${cartId()}/items/${id}`,{method:'DELETE'})
+            :await api(`/api/cart/${cartId()}/items/${id}`,{method:'PUT',body:{qty}});
+  renderCart();});
+window.removeItem=guard(async id=>{cart=await api(`/api/cart/${cartId()}/items/${id}`,{method:'DELETE'});renderCart();});
+window.applyCoupon=guard(async()=>{cart=await api(`/api/cart/${cartId()}/coupon`,{method:'POST',body:{code:$('couponCode').value}});
+  renderCart();toast('Coupon applied: −'+inr(cart.discount));});
+window.removeCoupon=guard(async()=>{cart=await api(`/api/cart/${cartId()}/coupon`,{method:'DELETE'});renderCart();});
+const openCart=()=>{$('drawer').classList.add('open');$('scrim').classList.add('open');refreshCart();};
+const closeCart=()=>{$('drawer').classList.remove('open');$('scrim').classList.remove('open');};
+window.checkout=guard(async()=>{
+  const body={};
+  if($('coName').value||$('coEmail').value)body.customer={name:$('coName').value,email:$('coEmail').value};
+  if($('coLine').value)body.address={line1:$('coLine').value,city:$('coCity').value,pincode:$('coPin').value};
+  const o=await api('/api/checkout/'+cartId(),{method:'POST',body});
+  $('orderDone').innerHTML=`<section class="panel" style="background:#eafaf3"><h3>✅ Order placed</h3>
+    <p>Order <b>${o.id.slice(0,8)}</b> · ${inr(o.total)} · status <b>${o.status}</b> · payment ${o.paymentStatus}</p>
+    <button onclick="closeCart();showTab('orders')">Track order</button></section>`;
+  cart=null;renderCart();load(page);refreshNotifs();
+});
+
+/* Orders, tracking, returns */
+const FLOW=['placed','packed','shipped','out_for_delivery','delivered'];
+function timeline(o){
+  const idx=FLOW.indexOf(o.status);
+  const steps=FLOW.map((s,i)=>`<li class="${i<=idx?'done':'next'}"><b>${s.replaceAll('_',' ')}</b>
+    ${o.timeline.find(t=>t.status===s)?`<div class="muted">${new Date(o.timeline.find(t=>t.status===s).at).toLocaleString('en-IN')}</div>`:''}</li>`).join('');
+  const extra=o.timeline.filter(t=>!FLOW.includes(t.status))
+    .map(t=>`<li class="done"><b>${esc(t.status.replaceAll('_',' '))}</b><div class="muted">${esc(t.note)}</div></li>`).join('');
+  return `<ul class="timeline">${steps}${extra}</ul>`;
+}
+const loadOrders=guard(async()=>{
+  if(!me){$('orders').innerHTML='<p class="muted">Login to see orders. Demo: demo@shopstack.dev / demo12345</p>';return;}
+  const [{orders},{returns}]=await Promise.all([api('/api/orders'),api('/api/returns')]);
+  $('orders').innerHTML=orders.length?orders.map(o=>`<div class="card" style="margin-bottom:12px">
+    <div class="row"><b style="flex:3">Order ${o.id.slice(0,8)}</b><span class="badge">${o.status.replaceAll('_',' ')}</span>
+    <span class="badge">${o.paymentStatus}</span><b>${inr(o.total)}</b></div>
+    <div class="muted">${o.items.map(i=>esc(i.name)+' ×'+i.qty).join(', ')}
+    ${o.discount?`· coupon −${inr(o.discount)}`:''} · ${new Date(o.createdAt).toLocaleString('en-IN')}</div>
+    ${timeline(o)}
+    ${o.status==='delivered'&&!o.returnStatus?`<div class="row"><input id="ret-${o.id}" placeholder="Return reason">
+      <button class="warn" onclick="requestReturn('${o.id}')">Request return</button></div>`:''}
+    ${o.returnStatus?`<p>Return: <b>${o.returnStatus}</b>${o.refund?` · refunded ${inr(o.refund.amount)} (mock)`:''}</p>`:''}
+    </div>`).join(''):'<p class="muted">No orders yet.</p>';
+  $('returns').innerHTML=returns.length?returns.map(r=>`<div class="line"><span>Return ${r.id.slice(0,8)} · ${esc(r.reason)}</span>
+    <b>${r.status}${r.refundAmount?' · '+inr(r.refundAmount):''}</b></div>`).join(''):'<p class="muted">No returns.</p>';
+});
+window.requestReturn=guard(async id=>{
+  await api(`/api/orders/${id}/returns`,{method:'POST',body:{reason:$('ret-'+id).value}});
+  toast('Return requested — admin will approve');loadOrders();});
+
+/* Notifications + addresses */
+async function refreshNotifs(){if(!me){$('unread').textContent='';return;}
+  const d=await api('/api/notifications');$('unread').textContent=d.unread?`(${d.unread})`:'';}
+const loadNotifs=guard(async()=>{
+  if(!me){$('notifs').innerHTML='<p class="muted">Login first.</p>';return;}
+  const d=await api('/api/notifications');
+  $('notifs').innerHTML=d.notifications.map(n=>`<div class="line"><div>
+    ${n.read?'':'<span class="badge">new</span>'} <b>${esc(n.title)}</b><div>${esc(n.message)}</div>
+    <div class="muted">${new Date(n.createdAt).toLocaleString('en-IN')}</div></div>
+    ${n.read?'':`<button class="light" onclick="markRead('${n.id}')">Read</button>`}</div>`).join('')
+    ||'<p class="muted">No notifications.</p>';refreshNotifs();});
+window.markRead=guard(async id=>{await api(`/api/notifications/${id}/read`,{method:'PATCH'});loadNotifs();});
+window.readAll=guard(async()=>{await api('/api/notifications/read-all',{method:'POST'});loadNotifs();});
+const loadAddresses=guard(async()=>{
+  if(!me){$('addresses').innerHTML='<p class="muted">Login first.</p>';return;}
+  const d=await api('/api/addresses');
+  $('addresses').innerHTML=d.addresses.map(a=>`<div class="line"><span><b>${esc(a.label)}</b>
+    ${a.isDefault?'<span class="badge">default</span>':''}<br>${esc(a.line1)}, ${esc(a.city)} ${esc(a.pincode)}</span>
+    <button class="light" onclick="delAddress('${a.id}')">Delete</button></div>`).join('')
+    ||'<p class="muted">No saved addresses.</p>';});
+window.addAddress=guard(async()=>{await api('/api/addresses',{method:'POST',body:{
+  label:$('aLabel').value||'Home',line1:$('aLine').value,city:$('aCity').value,pincode:$('aPin').value,phone:$('aPhone').value}});
+  toast('Address saved');loadAddresses();});
+window.delAddress=guard(async id=>{await api('/api/addresses/'+id,{method:'DELETE'});loadAddresses();});
+
+/* Auth */
+function openAuth(){
+  if(me){if(confirm('Logout '+me.email+'?')){token='';me=null;localStorage.removeItem('ss_token');syncAuth();load(page);}return;}
+  $('modalBox').innerHTML=`<div class="row"><h2 style="flex:4">Login / Register</h2>
+    <button class="light" onclick="closeModal()">✕</button></div>
+    <input id="auName" placeholder="Name (register only)" style="margin-bottom:8px">
+    <input id="auEmail" placeholder="Email" style="margin-bottom:8px">
+    <input id="auPass" type="password" placeholder="Password (≥8 chars)" style="margin-bottom:10px">
+    <div class="row"><button onclick="doLogin()">Login</button>
+    <button class="light" onclick="doRegister()">Register</button></div>
+    <p class="muted">Demo customer: demo@shopstack.dev / demo12345<br>Demo admin: admin@shopstack.dev / admin12345</p>
+    <div class="row"><button class="light" onclick="fillDemo('demo@shopstack.dev','demo12345')">Fill demo</button>
+    <button class="light" onclick="fillDemo('admin@shopstack.dev','admin12345')">Fill admin</button></div>`;
+  $('modal').classList.add('open');
+}
+window.fillDemo=(e,p)=>{$('auEmail').value=e;$('auPass').value=p;};
+async function afterAuth(d){token=d.token;me=d.user;localStorage.setItem('ss_token',token);
+  closeModal();syncAuth();await refreshWish();load(page);refreshCart();refreshNotifs();
+  toast('Welcome, '+me.name+(me.role==='admin'?' (admin)':''));}
+window.doLogin=guard(async()=>afterAuth(await api('/api/auth/login',{method:'POST',
+  body:{email:$('auEmail').value,password:$('auPass').value}})));
+window.doRegister=guard(async()=>afterAuth(await api('/api/auth/register',{method:'POST',
+  body:{name:$('auName').value,email:$('auEmail').value,password:$('auPass').value}})));
+function syncAuth(){$('who').textContent=me?`${me.name} · ${me.role}`:'Guest';
+  $('authBtn').textContent=me?'Logout':'Login';
+  if(me){$('coName').value=me.name;$('coEmail').value=me.email;}}
+
+/* Admin */
+window.loadAdmin=guard(async()=>{
+  const [a,orders,returns]=await Promise.all([api('/api/admin/analytics'),api('/api/admin/orders'),api('/api/admin/returns')]);
+  $('adminBody').innerHTML=`
+   <div class="kpis">
+     <div class="kpi"><span class="muted">Net revenue</span><b>${inr(a.revenue)}</b><span class="muted">gross ${inr(a.grossRevenue)} · refunds ${inr(a.refunds)}</span></div>
+     <div class="kpi"><span class="muted">Orders</span><b>${a.orders}</b><span class="muted">AOV ${inr(a.averageOrderValue)}</span></div>
+     <div class="kpi"><span class="muted">Users / Products</span><b>${a.users} / ${a.products}</b></div>
+     <div class="kpi"><span class="muted">Cart→order</span><b>${a.conversion.cartToOrderRate}%</b>
+       <span class="muted">${a.conversion.searches} searches · ${a.conversion.productViews} views · ${a.conversion.cartAdds} cart adds</span></div>
+     <div class="kpi"><span class="muted">Jobs</span><b>${a.jobs.queued} queued</b><span class="muted">${a.jobs.done} done</span></div>
+     <div class="kpi"><span class="muted">Pending returns</span><b>${a.returns.pending}</b></div>
+   </div>
+   <h3>Orders by status</h3><p>${Object.entries(a.ordersByStatus).map(([k,v])=>`<span class="badge">${k.replaceAll('_',' ')}: ${v}</span>`).join(' ')}</p>
+   <h3>Top products</h3><table><tr><th>Product</th><th>Qty</th><th>Revenue</th></tr>
+     ${a.topProducts.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.qtySold}</td><td>${inr(p.revenue)}</td></tr>`).join('')||'<tr><td colspan=3 class="muted">No sales yet</td></tr>'}</table>
+   <h3>Category revenue</h3><p>${a.categoryRevenue.map(c=>`<span class="badge">${esc(c.category)}: ${inr(c.revenue)}</span>`).join(' ')||'<span class="muted">—</span>'}</p>
+   <h3>⚠️ Low-stock alerts</h3>
+   ${a.lowStockAlerts.length?a.lowStockAlerts.map(x=>`<div class="line"><span>${esc(x.name)} (${esc(x.category)})</span>
+     <span class="badge ${x.severity==='low'?'low':'out'}">${x.severity.replaceAll('_',' ')} · stock ${x.stock}</span></div>`).join('')
+     :'<p class="muted">All stocked.</p>'}
+   <h3>Orders — advance fulfilment</h3>
+   ${orders.orders.length?orders.orders.map(o=>`<div class="line"><span><b>${o.id.slice(0,8)}</b>
+     ${esc(o.customer.email)} · ${inr(o.total)} · <b>${o.status.replaceAll('_',' ')}</b> · ${o.paymentStatus}</span>
+     <span class="row" style="flex:0 0 auto"><button class="light" ${o.status==='delivered'?'disabled':''}
+       onclick="advance('${o.id}')">Advance →</button>
+     <button class="light" onclick="simulateWebhook('${o.id}')">Webhook ✓</button></span></div>`).join('')
+     :'<p class="muted">No orders yet.</p>'}
+   <h3>Returns — approve = mock refund + restock</h3>
+   ${returns.returns.length?returns.returns.map(r=>`<div class="line"><span><b>${r.id.slice(0,8)}</b>
+     order ${r.orderId.slice(0,8)} · ${esc(r.reason)} · <b>${r.status}</b></span>
+     ${r.status==='requested'?`<span class="row" style="flex:0 0 auto">
+       <button onclick="decideReturn('${r.id}','approve')">Approve refund</button>
+       <button class="light" onclick="decideReturn('${r.id}','reject')">Reject</button></span>`:''}</div>`).join('')
+     :'<p class="muted">No returns.</p>'}`;
+  loadAudit();
+});
+window.advance=guard(async id=>{const o=await api(`/api/admin/orders/${id}/advance`,{method:'POST',body:{}});
+  toast('Order → '+o.status);loadAdmin();});
+window.decideReturn=guard(async(id,action)=>{const r=await api(`/api/admin/returns/${id}/${action}`,{method:'POST',body:{}});
+  toast('Return '+r.status+(r.refundAmount?' · refund '+inr(r.refundAmount):''));loadAdmin();load(page);});
+window.simulateWebhook=guard(async id=>{const r=await api('/api/webhooks/payment/simulate',{method:'POST',body:{orderId:id}});
+  toast('Webhook '+r.eventId.slice(0,14)+' → payment '+r.paymentStatus);loadAdmin();});
+window.addProduct=guard(async()=>{await api('/api/admin/products',{method:'POST',body:{
+  name:$('pName').value,category:$('pCat').value,price:Number($('pPrice').value),stock:Number($('pStock').value)}});
+  toast('Product added');load(1);loadAdmin();});
+window.loadJobs=guard(async()=>{const d=await api('/api/admin/jobs');
+  $('jobs').innerHTML=d.jobs.map(j=>`<div class="line"><span><b>${esc(j.type)}</b>
+    <span class="muted">${esc(j.result||JSON.stringify(j.payload))}</span></span>
+    <span class="badge">${j.status}</span></div>`).join('')||'<p class="muted">Queue empty.</p>';});
+window.processJobs=guard(async()=>{const r=await api('/api/admin/jobs/process',{method:'POST',body:{}});
+  toast('Processed '+r.processed+' jobs');loadJobs();});
+const loadAudit=guard(async()=>{const d=await api('/api/admin/audit-log');
+  $('audit').innerHTML=d.auditLog.slice(0,15).map(e=>`<div class="line"><span><b>${esc(e.action)}</b>
+    <span class="muted">${esc(e.actor)} · ${esc(String(e.entity).slice(0,18))}</span></span>
+    <span class="muted">${new Date(e.at).toLocaleTimeString('en-IN')}</span></div>`).join('')
+    ||'<p class="muted">No admin actions yet.</p>';});
+
+/* Boot */
+(async()=>{
+  if(token){try{me=(await api('/api/auth/me')).user;}catch{token='';localStorage.removeItem('ss_token');}}
+  syncAuth();await refreshWish();await load(1);refreshCart();refreshNotifs();
+  const d=await api('/api/coupons');
+  $('coupons').innerHTML=d.coupons.map(c=>`<span class="badge" style="margin:2px">${esc(c.code)}</span>
+    ${c.type==='percent'?c.value+'% off'+(c.maxDiscount?' (cap '+inr(c.maxDiscount)+')':''):inr(c.value)+' off'}
+    · min order ${inr(c.minOrder)} &nbsp;`).join('');
+})();
+</script></body></html>
